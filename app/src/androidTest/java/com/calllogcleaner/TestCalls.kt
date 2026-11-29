@@ -1,0 +1,49 @@
+package com.calllogcleaner
+
+import android.content.ContentValues
+import android.content.Context
+import android.os.Build
+import android.provider.CallLog.Calls
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertTrue
+
+object TestCalls {
+    val protectedLog = listOf("+919876543210", "09123456789")
+    val otherLog = listOf("9000000001", "9000000002", "+14155550100", "121", "")
+
+    val context: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    /** Wipes the call log and app data, then inserts 2 protected and 5 unprotected calls. */
+    fun seed() {
+        // These tests erase the call log, so they refuse to run on a real phone.
+        assertTrue("Emulator only", Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish")
+        context.contentResolver.delete(Calls.CONTENT_URI, null, null)
+        Prefs(context).reset()
+        History(context).clear()
+        Prefs(context).protectedNumbers = setOf("98765 43210", "+91 91234 56789")
+        val now = System.currentTimeMillis()
+        (protectedLog + otherLog).forEachIndexed { index, number ->
+            val presentation =
+                if (number.isEmpty()) Calls.PRESENTATION_RESTRICTED else Calls.PRESENTATION_ALLOWED
+            val values = ContentValues().apply {
+                put(Calls.NUMBER, number)
+                put(Calls.DATE, now - index * 60_000L)
+                put(Calls.TYPE, Calls.INCOMING_TYPE)
+                put(Calls.DURATION, 10L + index)
+                put(Calls.NUMBER_PRESENTATION, presentation)
+            }
+            context.contentResolver.insert(Calls.CONTENT_URI, values)
+        }
+    }
+
+    fun numbersInLog(): List<String> {
+        val result = mutableListOf<String>()
+        val cursor = checkNotNull(
+            context.contentResolver.query(Calls.CONTENT_URI, arrayOf(Calls.NUMBER), null, null, null),
+        )
+        cursor.use {
+            while (it.moveToNext()) result.add(it.getString(0).orEmpty())
+        }
+        return result.sorted()
+    }
+}

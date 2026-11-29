@@ -1,0 +1,99 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+      - run: gradle testDebugUnitTest lintDebug assembleRelease --stacktrace
+      - run: cp app/build/outputs/apk/release/app-release.apk call-log-cleaner.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: call-log-cleaner.apk
+          if-no-files-found: error
+
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [26, 30, 34, 35]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          # Each line runs as its own shell command. Tests get one retry.
+          # The last lines install the published APK and check that it starts.
+          script: |
+            gradle connectedDebugAndroidTest --stacktrace || gradle connectedDebugAndroidTest --stacktrace
+            adb uninstall com.calllogcleaner || true
+            adb install call-log-cleaner.apk
+            adb shell am start -W -n com.calllogcleaner/.MainActivity
+            sleep 5
+            adb shell pidof com.calllogcleaner
+            adb exec-out screencap -p > screen-api${{ matrix.api-level }}.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-api${{ matrix.api-level }}
+          path: |
+            screen-*.png
+            app/build/reports/
+
+  release:
+    needs: [build, emulator]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "v1.0.${{ github.run_number }}" call-log-cleaner.apk
+          --repo "${{ github.repository }}"
+          --target "${{ github.sha }}"
+          --title "Call Log Cleaner 1.0.${{ github.run_number }}"
+          --notes "Download call-log-cleaner.apk on your Android phone (Android 8 or newer) and open it. Install steps are in the README."

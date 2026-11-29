@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Call Log Cleaner</string>
+    <string name="permission_needed">Call log permission is needed before the app can do anything.</string>
+    <string name="grant_permission">Grant permission</string>
+    <string name="open_settings">Open app settings</string>
+    <string name="permission_help">If Android blocks it: open app settings, tap the ⋮ menu, choose “Allow restricted settings”, then allow Call logs under Permissions.</string>
+    <string name="protected_title">Protected numbers</string>
+    <string name="protected_hint">Calls with these numbers are never deleted.</string>
+    <string name="number_input_hint">Phone number</string>
+    <string name="add">Add</string>
+    <string name="remove">Remove</string>
+    <string name="no_protected">No protected numbers yet.</string>
+    <string name="invalid_number">Enter a valid phone number (at least 3 digits).</string>
+    <string name="already_protected">That number is already protected.</string>
+    <string name="auto_clean">Auto-clean every 15 minutes</string>
+    <string name="keep_history">Keep history of deleted calls</string>
+    <string name="keep_history_hint">Off: calls are deleted permanently and cannot be restored.</string>
+    <string name="clean_now">Clean now</string>
+    <string name="never_run">Not cleaned yet.</string>
+    <string name="last_run">Last run %1$s: %2$d deleted</string>
+    <string name="history_title">Deleted call history</string>
+    <string name="history_empty">Nothing here.</string>
+    <string name="clear_history">Clear history</string>
+    <string name="clear_history_confirm">Permanently erase all saved history? These calls can no longer be restored.</string>
+    <string name="restore">Restore</string>
+    <string name="restored">Call restored to your call log.</string>
+    <string name="confirm_title">Delete calls?</string>
+    <string name="confirm_counts">Calls to delete now: %1$d\nCalls to keep: %2$d</string>
+    <string name="confirm_permanent">History is off: this cannot be undone.</string>
+    <string name="confirm_restorable">Deleted calls are saved in the app and can be restored.</string>
+    <string name="confirm_no_protected">Warning: you have no protected numbers.</string>
+    <string name="confirm_auto">Auto-clean will delete calls from unprotected numbers about every 15 minutes, starting now.</string>
+    <string name="delete">Delete</string>
+    <string name="enable">Turn on</string>
+    <string name="cancel">Cancel</string>
+    <string name="deleted_count">Calls deleted: %1$d</string>
+    <string name="failed">Something went wrong. Please try again.</string>
+    <string name="unknown_number">Unknown number</string>
+    <string name="type_incoming">Incoming</string>
+    <string name="type_outgoing">Outgoing</string>
+    <string name="type_missed">Missed</string>
+    <string name="type_rejected">Rejected</string>
+    <string name="type_other">Call</string>
+</resources>
