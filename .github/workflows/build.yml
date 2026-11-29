@@ -66,6 +66,8 @@ jobs:
             gradle connectedDebugAndroidTest --stacktrace || gradle connectedDebugAndroidTest --stacktrace
             adb uninstall com.calllogcleaner || true
             adb install call-log-cleaner.apk
+            adb shell pm grant com.calllogcleaner android.permission.READ_CALL_LOG
+            adb shell pm grant com.calllogcleaner android.permission.WRITE_CALL_LOG
             adb shell am start -W -n com.calllogcleaner/.MainActivity
             sleep 5
             adb shell pidof com.calllogcleaner
