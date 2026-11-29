@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Build
 import android.provider.CallLog.Calls
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 
 object TestCalls {
@@ -18,6 +19,7 @@ object TestCalls {
         // These tests erase the call log, so they refuse to run on a real phone.
         assertTrue("Emulator only", Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish")
         context.contentResolver.delete(Calls.CONTENT_URI, null, null)
+        assertEquals("Log not empty after wipe: ${dump()}", 0, numbersInLog().size)
         Prefs(context).reset()
         History(context).clear()
         Prefs(context).protectedNumbers = setOf("98765 43210", "+91 91234 56789")
@@ -34,6 +36,19 @@ object TestCalls {
             }
             context.contentResolver.insert(Calls.CONTENT_URI, values)
         }
+        assertEquals("Unexpected rows after seeding: ${dump()}", 7, numbersInLog().size)
+    }
+
+    /** Every row as id/number/date/duration, for failure messages. */
+    fun dump(): String {
+        val columns = arrayOf(Calls._ID, Calls.NUMBER, Calls.DATE, Calls.DURATION)
+        val rows = mutableListOf<String>()
+        context.contentResolver.query(Calls.CONTENT_URI, columns, null, null, null)?.use {
+            while (it.moveToNext()) {
+                rows.add(columns.indices.joinToString("/") { column -> it.getString(column).orEmpty() })
+            }
+        }
+        return rows.joinToString("; ")
     }
 
     fun numbersInLog(): List<String> {

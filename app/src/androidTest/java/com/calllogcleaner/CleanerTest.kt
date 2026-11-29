@@ -24,7 +24,8 @@ class CleanerTest {
 
     @Test
     fun previewCountsWithoutDeleting() {
-        assertEquals(Preview(toDelete = 5, toKeep = 2), Cleaner.preview(context))
+        val preview = Cleaner.preview(context)
+        assertEquals(TestCalls.dump(), Preview(toDelete = 5, toKeep = 2), preview)
         assertEquals(7, TestCalls.numbersInLog().size)
     }
 

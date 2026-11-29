@@ -79,6 +79,7 @@ jobs:
           path: |
             screen-*.png
             app/build/reports/
+            app/build/outputs/androidTest-results/
 
   release:
     needs: [build, emulator]
