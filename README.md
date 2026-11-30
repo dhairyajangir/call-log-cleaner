@@ -46,7 +46,9 @@ Newer Android versions can block this permission for apps installed from a file:
 
 ## Updating
 
-Uninstall the old version before installing a new one (each build is signed with a new key). Uninstalling erases the saved history and your settings.
+Download the new APK and install it over the old one. Your settings and history stay.
+
+Version 1.0.10 and older were signed with temporary keys: uninstall once before moving to a newer version. That one time, settings and history are erased.
 
 ## Privacy
 
@@ -55,3 +57,5 @@ The app has no internet permission, so it cannot send anything off your phone.
 ## Build
 
 GitHub Actions runs unit tests, lint and emulator tests (Android 8, 11, 14 and 15), including real emulator calls and a reboot, then publishes the APK to Releases.
+
+Releases are signed with a permanent key kept in the repository's encrypted secrets, set up once with `ci/setup-signing.ps1`. Builds without the key run all tests but publish nothing.

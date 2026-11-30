@@ -13,6 +13,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      signed: ${{ steps.key.outputs.signed }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -22,7 +24,27 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.10.2
+      - name: Load signing key
+        id: key
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          if [ -n "$SIGNING_KEYSTORE" ] && [ -n "$SIGNING_PASSWORD" ]; then
+            echo "$SIGNING_KEYSTORE" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+            echo "SIGNING_STORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No signing key set, so nothing will be released. Run ci/setup-signing.ps1 once."
+          fi
       - run: gradle testDebugUnitTest lintDebug assembleRelease --stacktrace
+        env:
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+      - name: Show who signed the APK
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk
       - run: cp app/build/outputs/apk/release/app-release.apk call-log-cleaner.apk
       - uses: actions/upload-artifact@v4
         with:
@@ -77,7 +99,8 @@ jobs:
 
   release:
     needs: [build, emulator]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    # Only APKs signed with the permanent key are published, so every release updates the last.
+    if: needs.build.outputs.signed == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -4,6 +4,7 @@ plugins {
 }
 
 val buildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+val signingStore = System.getenv("SIGNING_STORE_FILE")?.takeIf { it.isNotBlank() }
 
 android {
     namespace = "com.calllogcleaner"
@@ -18,11 +19,24 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        // The permanent key. It lives outside the repository; see ci/setup-signing.ps1.
+        if (signingStore != null) {
+            create("fixed") {
+                val password = System.getenv("SIGNING_PASSWORD").orEmpty().trim()
+                storeFile = file(signingStore)
+                storePassword = password
+                keyAlias = "calllogcleaner"
+                keyPassword = password
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Personal sideloaded app: signed with the debug key, no secret to manage.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without the permanent key (local builds, pull requests) the debug key is used.
+            signingConfig = signingConfigs.findByName("fixed") ?: signingConfigs.getByName("debug")
         }
     }
 

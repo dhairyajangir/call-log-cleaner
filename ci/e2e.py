@@ -205,6 +205,14 @@ def main(apk, screenshot):
     expect_deleted("5550100003", answer=False, label="after reboot")
     assert PROTECTED in call_log(), "protected call disappeared after reboot"
 
+    # An update must keep the settings and carry on without the app being opened.
+    old = app_pid()
+    adb("install", "-r", apk)
+    wait_for("service to restart after update", lambda: app_pid() not in ("", old) and service_running(), 120)
+    time.sleep(5)
+    expect_deleted("5550100006", answer=False, label="after installing over the app")
+    assert PROTECTED in call_log(), "protected call disappeared after update"
+
     shell(f"am start -W -n {PKG}/.MainActivity")
     time.sleep(5)
     with open(screenshot, "wb") as image:
