@@ -27,8 +27,9 @@ Newer Android versions can block this permission for apps installed from a file:
 2. Choose **Keep history of deleted calls**:
    - **On** (default): deleted calls are listed in the app and can be restored.
    - **Off**: calls are deleted permanently.
-3. Turn on **Delete instantly after each call** (off by default). From then on, a call from an unprotected number is removed within a moment of ending, including missed calls. **Clean now** deletes once, by hand. Both show how many calls will be deleted and ask first.
-4. Tap **Restore** next to a call to put it back. A restored call is not deleted again by the app.
+3. Turn on **Delete instantly after each call** (off by default). From then on, a call from an unprotected number is removed within a moment of ending. When Android asks, **allow** the app to always run in the background. **Clean now** deletes once, by hand. Both show how many calls will be deleted and ask first.
+4. **Missed calls stay** in your call log by default. Turn on **Delete missed calls too** to remove them as well (protected numbers are still kept). Declined calls are not counted as missed, so they are deleted.
+5. Tap **Restore** next to a call to put it back. A restored call is not deleted again by the app.
 
 ## Good to know
 
@@ -37,7 +38,7 @@ Newer Android versions can block this permission for apps installed from a file:
 - Hidden or unknown callers are always deleted.
 - Your phone writes the call to the log first and the app removes it right after, so it can appear for a split second.
 - While instant delete is on, the app runs in the background and Android lists it as active (older versions also show a notification). Do not remove it from there.
-- **Set the app's battery usage to Unrestricted.** On Xiaomi, Oppo, Vivo, Realme, Samsung and similar phones also allow **Autostart** or take it off the sleeping apps list. Otherwise the phone may stop it. A backup check every 15 minutes then cleans what was missed.
+- **Keep the app allowed to run in the background** (the app asks, and shows a button if it is not allowed). On Xiaomi, Oppo, Vivo, Realme, Samsung and similar phones also allow **Autostart** or take it off the sleeping apps list. Otherwise the phone may stop it. A backup check every 15 minutes then cleans what was missed.
 - Force-stopping the app pauses cleaning until you open it again.
 - The app keeps up to 2000 deleted calls in its history.
 - Android keeps a limited number of calls in the log, so restoring a very old call into a full log may not show it.

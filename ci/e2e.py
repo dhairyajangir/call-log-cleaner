@@ -108,8 +108,40 @@ def expect_deleted(number, answer, label):
     time.sleep(3)
 
 
-def expect_kept(number, label):
+def expect_missed_kept(number, label):
     place_call(number, answer=False)
+    wait_for(f"{label}: {number} in call log", lambda: number in call_log(), 15)
+    time.sleep(8)
+    assert number in call_log(), f"{label}: missed call was deleted while the option is off"
+    assert number not in history(), f"{label}: missed call appears in deleted history"
+    print(f"PASS {label}: missed call from {number} kept")
+
+
+def app_pid():
+    return shell(f"pidof {PKG}", check=False).strip()
+
+
+def kill_app_process():
+    """Kills the app the way a memory cleanup would, then expects Android to bring it back."""
+    old = app_pid()
+    assert old, "app process is not running"
+    shell(f"kill -9 {old}")
+    wait_for("app to restart by itself", lambda: app_pid() not in ("", old) and service_running(), 90)
+    time.sleep(3)
+
+
+def open_app():
+    shell(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(3)
+
+
+def go_home():
+    shell("input keyevent KEYCODE_HOME")
+    time.sleep(3)
+
+
+def expect_kept(number, label):
+    place_call(number, answer=True)
     wait_for(f"{label}: {number} in call log", lambda: number in call_log(), 15)
     time.sleep(8)
     assert number in call_log(), f"{label}: protected call was deleted"
@@ -137,13 +169,29 @@ def main(apk, screenshot):
         time.sleep(1)
     tap(element("autoSwitch"))
     tap(r'text="Turn on"')
+    # Android's own question about running in the background.
+    tap(r'text="(Allow|Yes)"')
+    wait_for("battery exemption", lambda: PKG in shell("dumpsys deviceidle whitelist"), 15)
     wait_for("watch service to start", service_running, 15)
-    shell("input keyevent KEYCODE_HOME")
-    time.sleep(3)
+    go_home()
 
-    expect_deleted("5550100001", answer=False, label="missed call")
+    # Default: missed calls stay, everything else goes.
+    expect_missed_kept("5550100001", label="option off")
     expect_deleted("5550100002", answer=True, label="answered call")
     expect_kept(PROTECTED, label="protected call")
+
+    # Turning the option on removes the missed call that was kept, and later ones too.
+    open_app()
+    tap(element("missedSwitch"))
+    tap(r'text="Turn on"')
+    wait_for("kept missed call to be deleted", lambda: "5550100001" not in call_log(), 15)
+    assert PROTECTED in call_log(), "protected call disappeared when the option changed"
+    print("PASS option on: earlier missed call deleted")
+    go_home()
+    expect_deleted("5550100004", answer=False, label="missed call, option on")
+
+    kill_app_process()
+    expect_deleted("5550100005", answer=False, label="after the app was killed")
 
     print("Rebooting")
     adb("reboot")

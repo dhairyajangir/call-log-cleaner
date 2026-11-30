@@ -18,6 +18,13 @@
     <string name="channel_name">Instant cleaning</string>
     <string name="notification_title">Call Log Cleaner is on</string>
     <string name="notification_text">Unprotected calls are deleted when they end.</string>
+    <string name="delete_missed">Delete missed calls too</string>
+    <string name="delete_missed_hint">Off: missed calls stay in your call log.</string>
+    <string name="background_needed">Your phone may stop the app to save battery.</string>
+    <string name="background_allow">Always run in background</string>
+    <string name="background_manual">Open battery settings and set this app to Unrestricted.</string>
+    <string name="confirm_missed">Missed calls from unprotected numbers will be deleted now and from now on.</string>
+    <string name="confirm_missed_kept">Missed calls are kept.</string>
     <string name="keep_history">Keep history of deleted calls</string>
     <string name="keep_history_hint">Off: calls are deleted permanently and cannot be restored.</string>
     <string name="clean_now">Clean now</string>
@@ -34,7 +41,7 @@
     <string name="confirm_permanent">History is off: this cannot be undone.</string>
     <string name="confirm_restorable">Deleted calls are saved in the app and can be restored.</string>
     <string name="confirm_no_protected">Warning: you have no protected numbers.</string>
-    <string name="confirm_auto">Calls from unprotected numbers will be deleted now, and every new one as soon as it ends. This includes missed calls.</string>
+    <string name="confirm_auto">Calls from unprotected numbers will be deleted now, and every new one as soon as it ends.</string>
     <string name="delete">Delete</string>
     <string name="enable">Turn on</string>
     <string name="cancel">Cancel</string>

@@ -1,10 +1,13 @@
 package com.calllogcleaner
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.CallLog.Calls
 import android.provider.Settings
 import android.text.format.DateFormat
@@ -58,6 +61,8 @@ class MainActivity : Activity() {
             false
         }
         bind<Switch>(R.id.autoSwitch).setOnClickListener { toggleAuto() }
+        bind<Switch>(R.id.missedSwitch).setOnClickListener { toggleMissed() }
+        bind<Button>(R.id.backgroundButton).setOnClickListener { askToRunInBackground() }
         bind<Switch>(R.id.historySwitch).setOnClickListener {
             prefs.keepHistory = bind<Switch>(R.id.historySwitch).isChecked
         }
@@ -97,6 +102,9 @@ class MainActivity : Activity() {
             isEnabled = granted || prefs.autoClean
             isChecked = prefs.autoClean
         }
+        bind<Switch>(R.id.missedSwitch).isChecked = prefs.deleteMissed
+        bind<View>(R.id.backgroundBox).visibility =
+            if (prefs.autoClean && !runsUnrestricted()) View.VISIBLE else View.GONE
         bind<Switch>(R.id.historySwitch).isChecked = prefs.keepHistory
         bind<Button>(R.id.cleanButton).isEnabled = granted
         bind<TextView>(R.id.lastRun).text = if (prefs.lastRunAt == 0L) {
@@ -160,7 +168,47 @@ class MainActivity : Activity() {
         }
         // Stays off until the user has seen what will be deleted and agreed.
         switch.isChecked = false
-        confirmDelete(getString(R.string.confirm_auto), R.string.enable) { setAuto(true) }
+        confirmDelete(getString(R.string.confirm_auto), R.string.enable) {
+            setAuto(true)
+            if (!runsUnrestricted()) askToRunInBackground()
+        }
+    }
+
+    private fun toggleMissed() {
+        val switch = bind<Switch>(R.id.missedSwitch)
+        // Only turning it on while instant delete runs removes calls right away, so only that asks.
+        if (!switch.isChecked || !prefs.autoClean) {
+            setDeleteMissed(switch.isChecked)
+            return
+        }
+        switch.isChecked = false
+        confirmDelete(getString(R.string.confirm_missed), R.string.enable, deleteMissed = true) {
+            setDeleteMissed(true)
+        }
+    }
+
+    private fun setDeleteMissed(enabled: Boolean) {
+        prefs.deleteMissed = enabled
+        WatchService.sync(this)
+        refresh()
+    }
+
+    private fun runsUnrestricted(): Boolean =
+        getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
+
+    /** Asks Android to stop battery saving from shutting the app down. Fine for a sideloaded app. */
+    @SuppressLint("BatteryLife")
+    private fun askToRunInBackground() {
+        val request = Intent(
+            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+            Uri.fromParts("package", packageName, null),
+        )
+        try {
+            startActivity(request)
+        } catch (e: ActivityNotFoundException) {
+            Log.w("MainActivity", "No battery exemption screen", e)
+            toast(getString(R.string.background_manual))
+        }
     }
 
     private fun setAuto(enabled: Boolean) {
@@ -177,12 +225,18 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun confirmDelete(extra: String?, action: Int, onConfirm: () -> Unit) {
-        inBackground({ Cleaner.preview(applicationContext) }) { preview ->
+    private fun confirmDelete(
+        extra: String?,
+        action: Int,
+        deleteMissed: Boolean = prefs.deleteMissed,
+        onConfirm: () -> Unit,
+    ) {
+        inBackground({ Cleaner.preview(applicationContext, deleteMissed) }) { preview ->
             val warning = if (prefs.keepHistory) R.string.confirm_restorable else R.string.confirm_permanent
             val message = listOfNotNull(
                 extra,
                 getString(R.string.confirm_counts, preview.toDelete, preview.toKeep),
+                if (deleteMissed) null else getString(R.string.confirm_missed_kept),
                 getString(warning),
                 if (prefs.protectedNumbers.isEmpty()) getString(R.string.confirm_no_protected) else null,
             ).joinToString("\n\n")

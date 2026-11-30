@@ -19,16 +19,19 @@ object Cleaner {
         PERMISSIONS.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 
     @Synchronized
-    fun preview(context: Context): Preview {
-        val (doomed, kept) = partition(context)
+    fun preview(context: Context, deleteMissed: Boolean = Prefs(context).deleteMissed): Preview {
+        val (doomed, kept) = partition(context, deleteMissed)
         return Preview(doomed.size, kept)
     }
 
-    /** Deletes every call that is neither protected nor restored. Returns how many were deleted. */
+    /**
+     * Deletes every call that is neither protected nor restored, leaving missed calls alone
+     * unless the user chose to delete them. Returns how many were deleted.
+     */
     @Synchronized
     fun clean(context: Context): Int {
         val prefs = Prefs(context)
-        val (doomed, _) = partition(context)
+        val (doomed, _) = partition(context, prefs.deleteMissed)
         // History is written first: if saving fails, nothing gets deleted.
         if (prefs.keepHistory && doomed.isNotEmpty()) History(context).add(doomed.map { it.second })
 
@@ -71,7 +74,7 @@ object Cleaner {
     fun clearHistory(context: Context) = History(context).clear()
 
     /** Returns the (id, entry) pairs to delete, and the number of calls to keep. */
-    private fun partition(context: Context): Pair<List<Pair<Long, CallEntry>>, Int> {
+    private fun partition(context: Context, deleteMissed: Boolean): Pair<List<Pair<Long, CallEntry>>, Int> {
         val prefs = Prefs(context)
         val protectedNumbers = prefs.protectedNumbers
         val restored = prefs.restoredKeys
@@ -102,7 +105,10 @@ object Cleaner {
                     accountComponent = it.getString(7),
                     accountId = it.getString(8),
                 )
-                if (Numbers.isProtected(entry.number, protectedNumbers) || entry.key in restored) {
+                val keptAsMissed = !deleteMissed && entry.type == Calls.MISSED_TYPE
+                if (keptAsMissed || entry.key in restored ||
+                    Numbers.isProtected(entry.number, protectedNumbers)
+                ) {
                     kept++
                 } else {
                     doomed.add(it.getLong(0) to entry)

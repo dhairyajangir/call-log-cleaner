@@ -35,7 +35,7 @@ android {
     }
     lint {
         // Sideload-only app: Play Store target-SDK rule does not apply.
-        disable += setOf("ExpiredTargetSdkVersion", "OldTargetApi", "GradleDependency", "AndroidGradlePluginVersion")
+        disable += setOf("ExpiredTargetSdkVersion", "OldTargetApi", "GradleDependency", "AndroidGradlePluginVersion", "BatteryLife")
     }
 }
 

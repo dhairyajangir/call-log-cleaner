@@ -21,6 +21,10 @@ class Prefs(context: Context) {
         get() = store.getBoolean("auto", false)
         set(value) = store.edit().putBoolean("auto", value).apply()
 
+    var deleteMissed: Boolean
+        get() = store.getBoolean("deleteMissed", false)
+        set(value) = store.edit().putBoolean("deleteMissed", value).apply()
+
     var keepHistory: Boolean
         get() = store.getBoolean("keepHistory", true)
         set(value) = store.edit().putBoolean("keepHistory", value).apply()

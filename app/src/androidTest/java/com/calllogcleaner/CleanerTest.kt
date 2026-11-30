@@ -1,10 +1,12 @@
 package com.calllogcleaner
 
+import android.provider.CallLog.Calls
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
 import androidx.work.ListenableWorker
 import androidx.work.testing.TestWorkerBuilder
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -55,6 +57,29 @@ class CleanerTest {
         assertEquals(4, History(context).load().size)
         assertEquals(0, Cleaner.clean(context))
         assertEquals(3, TestCalls.numbersInLog().size)
+    }
+
+    @Test
+    fun missedCallsAreKeptByDefault() {
+        TestCalls.insert("9000000008", duration = 0L, type = Calls.MISSED_TYPE)
+
+        assertEquals(Preview(toDelete = 5, toKeep = 3), Cleaner.preview(context))
+        assertEquals(5, Cleaner.clean(context))
+
+        assertEquals((protectedSorted + "9000000008").sorted(), TestCalls.numbersInLog())
+        assertEquals(5, History(context).load().size)
+    }
+
+    @Test
+    fun missedCallsAreDeletedWhenChosenExceptProtected() {
+        TestCalls.insert("9000000008", duration = 0L, type = Calls.MISSED_TYPE)
+        TestCalls.insert("9876543210", duration = 0L, type = Calls.MISSED_TYPE)
+        Prefs(context).deleteMissed = true
+
+        assertEquals(6, Cleaner.clean(context))
+
+        assertEquals((protectedSorted + "9876543210").sorted(), TestCalls.numbersInLog())
+        assertTrue(History(context).load().any { it.number == "9000000008" })
     }
 
     @Test

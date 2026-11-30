@@ -32,13 +32,18 @@ object TestCalls {
         assertEquals("Unexpected rows after seeding: ${dump()}", 7, numbersInLog().size)
     }
 
-    fun insert(number: String, date: Long = System.currentTimeMillis(), duration: Long = 5L) {
+    fun insert(
+        number: String,
+        date: Long = System.currentTimeMillis(),
+        duration: Long = 5L,
+        type: Int = Calls.INCOMING_TYPE,
+    ) {
         val presentation =
             if (number.isEmpty()) Calls.PRESENTATION_RESTRICTED else Calls.PRESENTATION_ALLOWED
         val values = ContentValues().apply {
             put(Calls.NUMBER, number)
             put(Calls.DATE, date)
-            put(Calls.TYPE, Calls.INCOMING_TYPE)
+            put(Calls.TYPE, type)
             put(Calls.DURATION, duration)
             put(Calls.NUMBER_PRESENTATION, presentation)
         }

@@ -1,6 +1,8 @@
 package com.calllogcleaner
 
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import android.provider.CallLog.Calls
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
@@ -13,6 +15,7 @@ import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import androidx.work.WorkManager
 import org.junit.Assert.assertEquals
@@ -33,7 +36,34 @@ class MainActivityTest {
     val permissions: GrantPermissionRule = GrantPermissionRule.grant(*Cleaner.PERMISSIONS)
 
     @Before
-    fun setUp() = TestCalls.seed()
+    fun setUp() {
+        // Already exempt from battery saving, so no system dialog covers the screen under test.
+        val command = "dumpsys deviceidle whitelist +${TestCalls.context.packageName}"
+        val output = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+        ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
+        TestCalls.seed()
+    }
+
+    @Test
+    fun deleteMissedSwitchRemovesTheKeptMissedCall() {
+        TestCalls.insert("9000000008", duration = 0L, type = Calls.MISSED_TYPE)
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { it.findViewById<Switch>(R.id.autoSwitch).performClick() }
+            SystemClock.sleep(2000)
+            onView(withText(R.string.enable)).inRoot(isDialog()).perform(click())
+            waitUntil { TestCalls.numbersInLog().size == 3 }
+            assertTrue("9000000008" in TestCalls.numbersInLog())
+
+            scenario.onActivity { it.findViewById<Switch>(R.id.missedSwitch).performClick() }
+            SystemClock.sleep(2000)
+            onView(withText(R.string.enable)).inRoot(isDialog()).perform(click())
+            waitUntil { TestCalls.numbersInLog().size == 2 }
+
+            assertEquals(TestCalls.protectedLog.sorted(), TestCalls.numbersInLog())
+            assertTrue(Prefs(TestCalls.context).deleteMissed)
+            scenario.onActivity { it.findViewById<Switch>(R.id.autoSwitch).performClick() }
+        }
+    }
 
     @Test
     fun addNumberThenCleanNowThroughTheScreen() {
