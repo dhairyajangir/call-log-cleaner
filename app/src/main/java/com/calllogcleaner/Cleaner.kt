@@ -41,7 +41,8 @@ object Cleaner {
                 ids.map { it.toString() }.toTypedArray(),
             )
         }
-        prefs.recordRun(System.currentTimeMillis(), deleted)
+        // Runs that find nothing (such as the one our own delete triggers) keep the last real result.
+        if (deleted > 0) prefs.recordRun(System.currentTimeMillis(), deleted)
         return deleted
     }
 

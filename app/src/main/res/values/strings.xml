@@ -13,7 +13,11 @@
     <string name="no_protected">No protected numbers yet.</string>
     <string name="invalid_number">Enter a valid phone number (at least 3 digits).</string>
     <string name="already_protected">That number is already protected.</string>
-    <string name="auto_clean">Auto-clean every 15 minutes</string>
+    <string name="auto_clean">Delete instantly after each call</string>
+    <string name="auto_clean_hint">While on, the app keeps running in the background.</string>
+    <string name="channel_name">Instant cleaning</string>
+    <string name="notification_title">Call Log Cleaner is on</string>
+    <string name="notification_text">Unprotected calls are deleted when they end.</string>
     <string name="keep_history">Keep history of deleted calls</string>
     <string name="keep_history_hint">Off: calls are deleted permanently and cannot be restored.</string>
     <string name="clean_now">Clean now</string>
@@ -30,7 +34,7 @@
     <string name="confirm_permanent">History is off: this cannot be undone.</string>
     <string name="confirm_restorable">Deleted calls are saved in the app and can be restored.</string>
     <string name="confirm_no_protected">Warning: you have no protected numbers.</string>
-    <string name="confirm_auto">Auto-clean will delete calls from unprotected numbers about every 15 minutes, starting now.</string>
+    <string name="confirm_auto">Calls from unprotected numbers will be deleted now, and every new one as soon as it ends. This includes missed calls.</string>
     <string name="delete">Delete</string>
     <string name="enable">Turn on</string>
     <string name="cancel">Cancel</string>

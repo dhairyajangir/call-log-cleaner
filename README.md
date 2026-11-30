@@ -1,6 +1,6 @@
 # Call Log Cleaner
 
-Small Android app that deletes your call history automatically, **except** for the numbers you protect.
+Small Android app that deletes each call from your call history as soon as it ends, **except** for the numbers you protect.
 
 ## Download
 
@@ -27,7 +27,7 @@ Newer Android versions can block this permission for apps installed from a file:
 2. Choose **Keep history of deleted calls**:
    - **On** (default): deleted calls are listed in the app and can be restored.
    - **Off**: calls are deleted permanently.
-3. Tap **Clean now**, or turn on **Auto-clean every 15 minutes** (off by default). Both show how many calls will be deleted and ask before doing anything.
+3. Turn on **Delete instantly after each call** (off by default). From then on, a call from an unprotected number is removed within a moment of ending, including missed calls. **Clean now** deletes once, by hand. Both show how many calls will be deleted and ask first.
 4. Tap **Restore** next to a call to put it back. A restored call is not deleted again by the app.
 
 ## Good to know
@@ -35,8 +35,10 @@ Newer Android versions can block this permission for apps installed from a file:
 - Try it the first time with history **on**.
 - Numbers with 10 or more digits are matched on the last 10, so `+91 98765 43210` and `09876543210` are the same. Shorter numbers must match exactly, so save those exactly as they appear in your call log.
 - Hidden or unknown callers are always deleted.
-- Auto-clean runs about every 15 minutes. Android may delay it. On Xiaomi, Oppo, Vivo, Realme and similar phones, set the app's battery usage to **Unrestricted** and allow **Autostart**.
-- Force-stopping the app pauses auto-clean until you open it again.
+- Your phone writes the call to the log first and the app removes it right after, so it can appear for a split second.
+- While instant delete is on, the app runs in the background and Android lists it as active (older versions also show a notification). Do not remove it from there.
+- **Set the app's battery usage to Unrestricted.** On Xiaomi, Oppo, Vivo, Realme, Samsung and similar phones also allow **Autostart** or take it off the sleeping apps list. Otherwise the phone may stop it. A backup check every 15 minutes then cleans what was missed.
+- Force-stopping the app pauses cleaning until you open it again.
 - The app keeps up to 2000 deleted calls in its history.
 - Android keeps a limited number of calls in the log, so restoring a very old call into a full log may not show it.
 - Only the phone's call log is touched. WhatsApp and other apps, your carrier's records and cloud copies are not affected.
@@ -51,4 +53,4 @@ The app has no internet permission, so it cannot send anything off your phone.
 
 ## Build
 
-GitHub Actions runs unit tests, lint and emulator tests (Android 8, 11, 14 and 15), then publishes the APK to Releases.
+GitHub Actions runs unit tests, lint and emulator tests (Android 8, 11, 14 and 15), including real emulator calls and a reboot, then publishes the APK to Releases.

@@ -9,11 +9,13 @@ import androidx.work.Worker
 import androidx.work.WorkerParameters
 import java.util.concurrent.TimeUnit
 
+/** Backup for [WatchService]: cleans every 15 minutes in case the phone stopped the service. */
 class CleanWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
 
     override fun doWork(): Result {
         val context = applicationContext
         if (!Prefs(context).autoClean || !Cleaner.hasPermission(context)) return Result.success()
+        WatchService.sync(context)
         return try {
             Cleaner.clean(context)
             Result.success()

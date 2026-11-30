@@ -25,6 +25,10 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class MainActivityTest {
+    private companion object {
+        const val INSTANT_MILLIS = 3000L
+    }
+
     @get:Rule
     val permissions: GrantPermissionRule = GrantPermissionRule.grant(*Cleaner.PERMISSIONS)
 
@@ -98,6 +102,37 @@ class MainActivityTest {
             waitUntil { scheduledJobs() == 0 }
             assertFalse(Prefs(TestCalls.context).autoClean)
             assertEquals(0, scheduledJobs())
+        }
+    }
+
+    @Test
+    fun newCallIsDeletedWithinSecondsEvenWithTheScreenClosed() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { it.findViewById<Switch>(R.id.autoSwitch).performClick() }
+            SystemClock.sleep(2000)
+            onView(withText(R.string.enable)).inRoot(isDialog()).perform(click())
+            waitUntil { TestCalls.numbersInLog().size == 2 }
+        }
+
+        TestCalls.insert("9000000007")
+        TestCalls.insert("9876543210", duration = 30L)
+        val inserted = SystemClock.elapsedRealtime()
+        waitUntil { "9000000007" !in TestCalls.numbersInLog() }
+        val took = SystemClock.elapsedRealtime() - inserted
+
+        assertFalse("9000000007" in TestCalls.numbersInLog())
+        assertTrue("Took $took ms", took < INSTANT_MILLIS)
+        // The two seeded protected calls plus the new protected one.
+        assertEquals(3, TestCalls.numbersInLog().size)
+        assertTrue(History(TestCalls.context).load().any { it.number == "9000000007" })
+    }
+
+    @Test
+    fun newCallStaysWhenInstantDeleteIsOff() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            TestCalls.insert("9000000007")
+            SystemClock.sleep(INSTANT_MILLIS)
+            assertTrue("9000000007" in TestCalls.numbersInLog())
         }
     }
 

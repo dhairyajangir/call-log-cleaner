@@ -64,9 +64,6 @@ class MainActivity : Activity() {
         bind<Button>(R.id.cleanButton).setOnClickListener { cleanNow() }
         bind<Button>(R.id.clearButton).setOnClickListener { confirmClear() }
 
-        // Re-assert the schedule in case the system dropped it (for example after a force stop).
-        if (prefs.autoClean) CleanWorker.schedule(this, true)
-
         if (savedInstanceState == null && !Cleaner.hasPermission(this)) {
             requestPermissions(Cleaner.PERMISSIONS, 1)
         }
@@ -74,6 +71,9 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        // Re-asserts background cleaning in case the system stopped it (for example after a force stop).
+        if (prefs.autoClean) CleanWorker.schedule(this, true)
+        WatchService.sync(this)
         refresh()
     }
 
@@ -84,6 +84,7 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        WatchService.sync(this)
         refresh()
     }
 
@@ -165,6 +166,7 @@ class MainActivity : Activity() {
     private fun setAuto(enabled: Boolean) {
         prefs.autoClean = enabled
         CleanWorker.schedule(this, enabled)
+        WatchService.sync(this)
         refresh()
     }
 
