@@ -37,9 +37,14 @@ def wait_for(description, condition, seconds):
 
 
 def become_root():
-    adb("root")
-    adb("wait-for-device")
-    time.sleep(2)
+    # Right after a reboot adbd can drop the connection, so keep asking until the shell is root.
+    def rooted():
+        adb("root", check=False)
+        adb("wait-for-device")
+        time.sleep(2)
+        return shell("id -u", check=False).strip() == "0"
+
+    wait_for("root shell", rooted, 90)
 
 
 def find(pattern):
